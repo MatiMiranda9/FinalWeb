@@ -1,0 +1,22 @@
+﻿@model AppPruebaWeb1.Models.Articulo
+
+<h2>Detalles del Artículo</h2>
+
+<dl class="row">
+    <dt class="col-sm-2">Nombre</dt>
+    <dd class="col-sm-10">@Model.Nombre</dd>
+
+    <dt class="col-sm-2">Descripción</dt>
+    <dd class="col-sm-10">@Model.Descripcion</dd>
+
+    <dt class="col-sm-2">Precio</dt>
+    <dd class="col-sm-10">@Model.Precio</dd>
+
+    <dt class="col-sm-2">Categoría</dt>
+    <dd class="col-sm-10">@Model.Categoria?.Nombre</dd>
+
+    <dt class="col-sm-2">Proveedor</dt>
+    <dd class="col-sm-10">@Model.Proveedor?.Nombre</dd>
+</dl>
+
+<a asp-action="Index" class="btn btn-secondary">Volver</a>

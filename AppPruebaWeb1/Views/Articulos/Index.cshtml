@@ -1,0 +1,142 @@
+﻿@model IEnumerable<AppPruebaWeb1.Models.Articulo>
+@Html.AntiForgeryToken()
+@{
+    ViewData["Title"] = "Administrar Artículos";
+    
+}
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-primary text-white">
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+            <h2 class="mb-0">Administración de Articulos</h2>
+            <a asp-action="Create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Nuevo Articulo
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <table id="articulosTable" class="table table-striped align-middle">
+            <thead>
+                <tr class="">
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Precio</th>
+                    <th>Categoría</th>
+                    <th>Proveedor</th>
+                    <th>Stock</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Nombre</td>
+                        <td>@item.Descripcion</td>
+                        <td>@item.Precio</td>
+                        <td>@item.Categoria?.Nombre</td>
+                        <td>@item.Proveedor?.Nombre</td>
+                        <td>@item.Stock</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm" data-bs-toggle="tooltip" title="Editar">
+                                <i class="bi bi-pencil-square" data-bs-offset="0,5"></i>
+                            </a>
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info btn-sm" data-bs-toggle="tooltip" title="Detalles">
+                                <i class="bi bi-eye" data-bs-offset="0,5"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-danger btn-eliminar-articulo"
+                                    data-id="@item.Id"
+                                    data-nombre="@item.Nombre">
+                                <i class="bi bi-trash" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-offset="0,5" title="Eliminar"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#articulosTable').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json"
+                },
+                autoWidth: false,
+                columnDefs: [
+                    { width: "15%", targets: 0 }, // Nombre
+                    { width: "35%", targets: 1 }, // Descripción
+                    { width: "10%", targets: 2 }, // Precio
+                    { width: "15%", targets: 3 }, // Categoría
+                    { width: "10%", targets: 4 }, // Proveedor
+                    { width: "5%",  targets: 5 }, // Stock
+                    { width: "10%", targets: 6 }  // Acciones
+                ]
+            });
+        });
+    </script>
+
+    <script>
+        document.querySelectorAll('.btn-eliminar-articulo').forEach(boton => {
+            boton.addEventListener('click', function () {
+                const articuloId = this.dataset.id;
+                const nombre = this.dataset.nombre;
+
+                Swal.fire({
+                    title: `¿Eliminar el artículo "${nombre}"?`,
+                    text: "Esta acción no se puede deshacer.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Enviar formulario POST con antiforgery token (opción A)
+                        fetch(`/Articulos/Delete/${articuloId}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                            }
+                        })
+                        .then(response => {
+                            if (response.ok) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Eliminado',
+                                    text: 'El artículo ha sido eliminado.',
+                                    toast: true,
+                                    position: 'bottom-end',
+                                    timer: 2000,
+                                    showConfirmButton: false
+                                });
+
+                                // Opcional: eliminar fila de la tabla
+                                const fila = this.closest('tr');
+                                if (fila) fila.remove();
+                            } else {
+                                throw new Error("Error al eliminar el artículo.");
+                            }
+                        })
+                        .catch(err => {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: err.message,
+                                toast: true,
+                                position: 'bottom-end',
+                                timer: 3000,
+                                showConfirmButton: false
+                            });
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+
+}

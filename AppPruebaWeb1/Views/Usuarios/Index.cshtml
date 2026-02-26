@@ -1,0 +1,286 @@
+﻿@model IEnumerable<AppPruebaWeb1.Models.ViewModels.UsuarioConRolVM>
+@using System.Security.Claims;
+@Html.AntiForgeryToken()
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-primary text-white">
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+            <h2 class="mb-0">Administración de Usuarios</h2>
+            <a asp-action="Create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Nuevo Usuario
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <table id="usuariosTable" class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Nombre de Usuario</th>
+                    <th>Rol</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td>@user.Email</td>
+                        <td>@user.UserName</td>
+                        <td class="col-rol">
+                            @if (user.Rol == "Administrador")
+                            {
+                                <span class="badge bg-danger"><i class="bi bi-shield-lock-fill"></i> @user.Rol</span>
+                            }
+                            else if (user.Rol == "Cliente")
+                            {
+                                <span class="badge bg-success"><i class="bi bi-person-fill"></i> @user.Rol</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@user.Rol</span>
+                            }
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-primary editar-rol"
+                                    data-id="@user.Id"
+                                    data-nombre="@user.UserName"
+                                    data-rol="@user.Rol">
+                                <i class="bi bi-pencil-square"></i> Editar rol
+                            </button>
+
+                            <button class="btn btn-sm btn-danger eliminar-usuario"
+                                    data-id="@user.Id"
+                                    data-nombre="@user.UserName">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarRol" tabindex="-1" aria-labelledby="editarRolLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarRol">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editarRolLabel">Editar Rol de Usuario</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="userIdRol" name="userId" />
+                    <p><strong id="nombreUsuarioRol"></strong></p>
+
+                    <div class="form-group">
+                        <label for="nuevoRol">Rol</label>
+                        <select id="nuevoRol" name="rol" class="form-control">
+                            <option value="Cliente">Cliente</option>
+                            <option value="Administrador">Administrador</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+@section Scripts {
+    <script>
+        const usuarioActualId = '@User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)';
+    </script>
+    
+
+    <script>
+        $(document).ready(function () {
+            $('#usuariosTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                }
+            });
+        });
+    </script>
+
+
+    @if (TempData["Success"] != null)
+    {
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: '¡Éxito!',
+                text: '@TempData["Success"]',
+                showConfirmButton: false,
+                timer: 2000,
+                position: 'bottom-end',
+                toast: true
+            });
+        </script>
+    }
+
+    <script>
+        document.querySelectorAll('.eliminar-usuario').forEach(boton => {
+            boton.addEventListener('click', function () {
+                const userId = this.dataset.id;
+                const nombre = this.dataset.nombre;
+
+                Swal.fire({
+                    title: `¿Eliminar a ${nombre}?`,
+                    text: "Esta acción no se puede deshacer.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        fetch('/Usuarios/EliminarUsuario', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ id: userId })
+                        })
+                        .then(res => res.json().then(data => ({
+                            ok: res.ok,
+                            status: res.status,
+                            body: data
+                        })))
+                        .then(({ ok, body }) => {
+                            if (!ok) {
+                                throw new Error(body.mensaje || "Error al eliminar el usuario");
+                            }
+
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Eliminado',
+                                text: body.mensaje,
+                                toast: true,
+                                position: 'bottom-end',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+
+                            // Eliminar fila de la tabla sin recargar
+                            const fila = boton.closest('tr');
+                            if (fila) fila.remove();
+                        })
+                        .catch(error => {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: error.message,
+                                toast: true,
+                                position: 'bottom-end',
+                                timer: 3000,
+                                showConfirmButton: false
+                            });
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+
+    <script>
+        const modalEditarRol = new bootstrap.Modal(document.getElementById('modalEditarRol'));
+
+        document.querySelectorAll('.editar-rol').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const userId = this.dataset.id;
+                const nombre = this.dataset.nombre;
+                const rol = this.dataset.rol;
+                if (userId === usuarioActualId) {
+                    Swal.fire({
+                    icon: 'warning',
+                    title: 'Acción no permitida',
+                    text: 'No puedes cambiar tu propio rol.',
+                    toast: true,
+                    position: 'bottom-end',
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            return;
+        }
+
+                document.getElementById('userIdRol').value = userId;
+                document.getElementById('nombreUsuarioRol').textContent = `Editar rol de ${nombre}`;
+                document.getElementById('nuevoRol').value = rol;
+
+                modalEditarRol.show();
+            });
+        });
+
+                document.getElementById('formEditarRol').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const userId = document.getElementById('userIdRol').value;
+            const nuevoRol = document.getElementById('nuevoRol').value;
+
+            fetch('/Usuarios/CambiarRol', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: userId, nuevoRol })
+            })
+            .then(res => res.json()) // SIEMPRE convierte a JSON
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Rol actualizado',
+                        text: data.mensaje,
+                        toast: true,
+                        position: 'bottom-end',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    // Actualizar badge en tabla
+                    const fila = document.querySelector(`.editar-rol[data-id="${userId}"]`).closest('tr');
+                    const rolCell = fila.querySelector('.col-rol');
+
+                    let badgeHtml = '';
+                    if (nuevoRol === "Administrador") {
+                        badgeHtml = `<span class="badge bg-danger"><i class="bi bi-shield-lock-fill"></i> ${nuevoRol}</span>`;
+                    } else if (nuevoRol === "Cliente") {
+                        badgeHtml = `<span class="badge bg-success"><i class="bi bi-person-fill"></i> ${nuevoRol}</span>`;
+                    } else {
+                        badgeHtml = `<span class="badge bg-secondary">${nuevoRol}</span>`;
+                    }
+
+                    rolCell.innerHTML = badgeHtml;
+
+                    modalEditarRol.hide();
+                } else {
+                    throw new Error(data.mensaje);
+                }
+            })
+            .catch(err => {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: err.message,
+                    toast: true,
+                    position: 'bottom-end',
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            });
+        });
+
+    </script>
+
+
+}
+

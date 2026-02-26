@@ -1,0 +1,123 @@
+﻿@model IEnumerable<AppPruebaWeb1.Models.ViewModels.VentaSPVM>
+
+<form id="tokenForm" method="post">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-primary text-white">
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+            <h2 class="mb-0">Administración de Ventas</h2>
+            <a asp-action="Create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Nueva Venta
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <table id="tablaVentas" class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Total</th>
+                    <th style="width: 160px;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr data-id="@item.Id" data-cliente="@item.Cliente" data-total="@item.Total.ToString("F2")">
+                        <td>@item.Fecha.ToShortDateString()</td>
+                        <td>@item.Cliente</td>
+                        <td>@item.Total</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info btn-sm me-1" title="Ver detalles">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm me-1" title="Editar venta">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button class="btn btn-danger btn-sm eliminar-venta" title="Eliminar venta">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+
+@section Scripts {
+
+    <script>
+        $(document).ready(function () {
+            $('#tablaVentas').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+                },
+                responsive: true,
+                pageLength: 10
+            });
+
+            $('.eliminar-venta').click(function () {
+                const fila = $(this).closest('tr');
+                const id = fila.data('id');
+                const cliente = fila.data('cliente');
+                const total = fila.data('total');
+
+                Swal.fire({
+                    title: `¿Eliminar venta de ${cliente}?`,
+                    text: `Total: $${total}`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch(`/Ventas/EliminarVentaAjax/${id}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': document.querySelector('#tokenForm input[name="__RequestVerificationToken"]').value
+                            }
+                        })
+                        .then(res => {
+                            if (!res.ok) throw new Error("No se pudo eliminar la venta.");
+                            return res.text(); // podría devolver redirección o string vacío
+                        })
+                        .then(() => {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Venta eliminada',
+                                toast: true,
+                                position: 'bottom-end',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+
+                            fila.remove(); // quitar la fila de la tabla
+                        })
+                        .catch(err => {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: err.message,
+                                toast: true,
+                                position: 'bottom-end',
+                                timer: 3000,
+                                showConfirmButton: false
+                            });
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+
+
+}
+

@@ -1,0 +1,50 @@
+﻿@model AppPruebaWeb1.Models.ViewModels.ArticuloVM
+
+<h2>Editar Artículo</h2>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Articulo.Id" />
+
+    <div class="form-group">
+        <label asp-for="Articulo.Nombre"></label>
+        <input asp-for="Articulo.Nombre" class="form-control" />
+        <span asp-validation-for="Articulo.Nombre" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Articulo.Descripcion"></label>
+        <input asp-for="Articulo.Descripcion" class="form-control" />
+        <span asp-validation-for="Articulo.Descripcion" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Articulo.Precio"></label>
+        <input asp-for="Articulo.Precio" class="form-control" />
+        <span asp-validation-for="Articulo.Precio" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Articulo.Stock"></label>
+        <input asp-for="Articulo.Stock" class="form-control" />
+        <span asp-validation-for="Articulo.Stock" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Articulo.CategoriaId"></label>
+        <select asp-for="Articulo.CategoriaId" class="form-control"
+                asp-items="@(new SelectList(Model.ListaCategorias, "Id", "Nombre"))">
+        </select>
+        <span asp-validation-for="Articulo.CategoriaId" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Articulo.ProveedorId"></label>
+        <select asp-for="Articulo.ProveedorId" class="form-control"
+                asp-items="@(new SelectList(Model.ListaProveedores, "Id", "Nombre"))">
+        </select>
+        <span asp-validation-for="Articulo.ProveedorId" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Actualizar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

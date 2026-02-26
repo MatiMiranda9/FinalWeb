@@ -1,0 +1,191 @@
+﻿@model IEnumerable<AppPruebaWeb1.Models.Proveedor>
+@Html.AntiForgeryToken()
+
+@{
+    ViewData["Title"] = "Proveedores";
+}
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">Proveedores</h4>
+    </div>
+
+    <div class="card-body">
+
+        <p>
+            <a asp-action="Create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Nuevo Proveedor
+            </a>
+        </p>
+
+        <!-- 🔍 Buscador y ordenamiento manual -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <input type="text" id="buscador" class="form-control"
+                       placeholder="Buscar proveedor (búsqueda sensitiva)...">
+            </div>
+
+            <div class="col-md-6 text-end">
+                <button class="btn btn-outline-primary btn-sm ordenar" data-col="0">
+                    Ordenar por Nombre
+                </button>
+                <button class="btn btn-outline-primary btn-sm ordenar" data-col="2">
+                    Ordenar por Email
+                </button>
+            </div>
+        </div>
+
+        <table id="proveedoresTable" class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th>Email</th>
+                    <th>Dirección</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>@p.Nombre</td>
+                        <td>@p.Telefono</td>
+                        <td>@p.Email</td>
+                        <td>@p.Direccion</td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-warning btn-sm me-1">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-info btn-sm me-1">
+                                <i class="bi bi-eye"></i>
+                            </a>
+
+                            <button class="btn btn-danger btn-sm eliminar-proveedor"
+                                    data-id="@p.Id"
+                                    data-nombre="@p.Nombre">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        
+        function getRequestVerificationToken() {
+            const el = document.querySelector('input[name="__RequestVerificationToken"]');
+            return el ? el.value : '';
+        }
+
+        //  Eliminar proveedor con SweetAlert
+        document.querySelectorAll('.eliminar-proveedor').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const id = this.dataset.id;
+                const nombre = this.dataset.nombre;
+                const row = this.closest('tr');
+
+                Swal.fire({
+                    title: `¿Eliminar proveedor "${nombre}"?`,
+                    text: "Esta acción no se puede deshacer.",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#d33",
+                    cancelButtonColor: "#3085d6",
+                    confirmButtonText: "Sí, eliminar",
+                    cancelButtonText: "Cancelar"
+                }).then(async (result) => {
+                    if (!result.isConfirmed) return;
+
+                    try {
+                        const token = getRequestVerificationToken();
+                        const res = await fetch(`/Proveedores/EliminarProveedor/${id}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': token,
+                                'Accept': 'application/json'
+                            }
+                        });
+
+                        const data = await res.json();
+
+                        if (!res.ok) {
+                            throw new Error(data.mensaje || 'Error al eliminar el proveedor.');
+                        }
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Eliminado',
+                            text: data.mensaje,
+                            toast: true,
+                            position: 'bottom-end',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+
+                        row.remove();
+
+                    } catch (err) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: err.message,
+                            toast: true,
+                            position: 'bottom-end',
+                            timer: 3000,
+                            showConfirmButton: false
+                        });
+                    }
+                });
+            });
+        });
+
+
+        // BÚSQUEDA SENSITIVA
+        const buscador = document.getElementById('buscador');
+        const tabla = document.getElementById('proveedoresTable');
+        const filas = Array.from(tabla.querySelectorAll('tbody tr'));
+
+        buscador.addEventListener('keyup', function () {
+            const texto = this.value.toLowerCase();
+
+            filas.forEach(fila => {
+                const contenido = fila.innerText.toLowerCase();
+                fila.style.display = contenido.includes(texto) ? '' : 'none';
+            });
+        });
+
+
+        // ORDENAMIENTO MANUAL
+        let ascendente = true;
+
+        document.querySelectorAll('.ordenar').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const colIndex = this.dataset.col;
+
+                const filasVisibles = Array.from(tabla.querySelectorAll('tbody tr'));
+
+                filasVisibles.sort((a, b) => {
+                    const aText = a.children[colIndex].innerText.toLowerCase();
+                    const bText = b.children[colIndex].innerText.toLowerCase();
+
+                    if (aText < bText) return ascendente ? -1 : 1;
+                    if (aText > bText) return ascendente ? 1 : -1;
+                    return 0;
+                });
+
+                const tbody = tabla.querySelector('tbody');
+                tbody.innerHTML = '';
+                filasVisibles.forEach(f => tbody.appendChild(f));
+
+                ascendente = !ascendente;
+            });
+        });
+    </script>
+}

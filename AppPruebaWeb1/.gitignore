@@ -1,0 +1,24 @@
+# Build folders
+bin/
+obj/
+.vs/
+
+# User files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs
+*.log
+
+# Environment files
+appsettings.Development.json
+appsettings.Production.json
+
+# Publish folder
+publish/
+Publicaciones/
+
+# Node modules
+node_modules/

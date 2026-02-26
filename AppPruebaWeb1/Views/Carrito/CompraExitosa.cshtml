@@ -1,0 +1,80 @@
+﻿@model AppPruebaWeb1.Models.Venta
+
+@{
+    ViewData["Title"] = "Compra Exitosa";
+}
+
+<div class="card shadow-lg mt-4">
+    <div class="card-header bg-success text-white">
+        <h3 class="mb-0">
+            <i class="bi bi-check-circle-fill"></i>
+            ¡Compra realizada con éxito!
+        </h3>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h5>Datos de la compra</h5>
+                <p class="mb-1"><strong>Cliente:</strong> @Model.Usuario?.UserName</p>
+                <p class="mb-1"><strong>Email:</strong> @Model.Usuario?.Email</p>
+                <p class="mb-1"><strong>Fecha:</strong> @Model.Fecha.ToString("dd/MM/yyyy HH:mm")</p>
+                <p class="mb-1"><strong>N° Venta:</strong> @Model.Id</p>
+            </div>
+
+            <div class="col-md-6 text-end">
+                <h5 class="text-success">
+                    Total: $@Model.Total.ToString("N2")
+                </h5>
+            </div>
+        </div>
+
+        <h5>Detalle de artículos</h5>
+
+        <table class="table table-bordered table-striped mt-2">
+            <thead class="table-light">
+                <tr>
+                    <th>Artículo</th>
+                    <th class="text-center">Cantidad</th>
+                    <th class="text-end">Precio Unitario</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.DetallesVenta)
+                {
+                    <tr>
+                        <td>@item.Articulo?.Nombre</td>
+                        <td class="text-center">@item.Cantidad</td>
+                        <td class="text-end">$@item.PrecioUnitario.ToString("N2")</td>
+                        <td class="text-end">$@((item.Cantidad * item.PrecioUnitario).ToString("N2"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="d-flex justify-content-between mt-4">
+            <a href="/Ventas/Ticket/@Model.Id" class="btn btn-primary">
+                <i class="bi bi-download"></i> Descargar Ticket PDF
+            </a>
+
+            <a asp-controller="Articulos" asp-action="UserIndex" class="btn btn-success">
+                <i class="bi bi-cart"></i> Seguir comprando
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        Swal.fire({
+            icon: 'success',
+            title: '¡Compra confirmada!',
+            text: 'Tu compra se realizó correctamente.',
+            confirmButtonText: 'Aceptar'
+        });
+    </script>
+}
+
+

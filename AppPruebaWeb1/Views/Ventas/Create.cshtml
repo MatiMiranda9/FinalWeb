@@ -1,0 +1,174 @@
+﻿@model AppPruebaWeb1.Models.ViewModels.VentaDetalleVM
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+<h2>Registrar Venta</h2>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="form-group">
+        <label asp-for="Venta.UsuarioId"></label>
+        <select asp-for="Venta.UsuarioId" class="form-control"
+                asp-items="@(new SelectList(Model.ListaClientes, "Id", "UserName"))">
+            <option value="">-- Seleccione cliente --</option>
+        </select>
+        <span asp-validation-for="Venta.UsuarioId" class="text-danger"></span>
+    </div>
+
+    <h4>Artículos</h4>
+    <table class="table" id="detallesTable">
+        <thead>
+            <tr>
+                <th style="width:220px;">Categoría</th>
+                <th style="width:220px;">Artículo</th>
+                <th style="width:140px;">Cantidad</th>
+                <th style="width:180px;">Precio Unitario</th>
+                <th style="width:60px;"></th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <button type="button" class="btn btn-secondary" id="btnAgregar">Agregar artículo</button>
+
+    <div class="mt-3">
+        <strong>Total estimado: </strong><span id="totalPreview">0</span>
+    </div>
+
+    <div class="form-group mt-3">
+        <button type="submit" class="btn btn-primary">Guardar Venta</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        const categorias = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+         Model.ListaArticulos
+            .Where(a => a.Categoria != null)
+            .Select(a => a.Categoria)
+            .GroupBy(c => c.Id)
+            .Select(g => new { id = g.Key, nombre = g.First().Nombre })
+            ));
+
+    function filaDetalleTemplate() {
+        return `
+        <tr>
+            <td>
+                <select class="form-control categoria-select"></select>
+            </td>
+            <td>
+                <select class="form-control articulo-select"></select>
+            </td>
+            <td>
+                <input type="number" class="form-control cantidad" value="1" min="1" />
+            </td>
+            <td>
+                <input type="number" class="form-control precio" step="0.01" value="0" />
+            </td>
+            <td>
+                <button type="button" class="btn btn-danger btn-sm btn-del">X</button>
+            </td>
+        </tr>`;
+    }
+
+        function llenarCategorias(selectEl) {
+            let opts = '<option value="">-- Categoría --</option>';
+            categorias.forEach(c => {
+                opts += `<option value="${c.id}">${c.nombre}</option>`;
+            });
+            selectEl.innerHTML = opts;
+        }
+
+        function reindex() {
+            const rows = document.querySelectorAll('#detallesTable tbody tr');
+            rows.forEach((tr, i) => {
+
+                const sel = tr.querySelector('select.articulo-select');
+                if (sel) sel.name = `Detalles[${i}].ArticuloId`;
+
+                const cant = tr.querySelector('input.cantidad');
+                if (cant) cant.name = `Detalles[${i}].Cantidad`;
+
+                const pre = tr.querySelector('input.precio');
+                if (pre) pre.name = `Detalles[${i}].PrecioUnitario`;
+            });
+        }
+
+        function recalcularTotal() {
+            let total = 0;
+            document.querySelectorAll('#detallesTable tbody tr').forEach(tr => {
+                const cant = parseFloat(tr.querySelector('.cantidad').value) || 0;
+                const precio = parseFloat(tr.querySelector('.precio').value) || 0;
+                total += cant * precio;
+            });
+            document.getElementById('totalPreview').textContent = total.toFixed(2);
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            document.getElementById('btnAgregar').addEventListener('click', () => {
+                const tbody = document.querySelector('#detallesTable tbody');
+                tbody.insertAdjacentHTML('beforeend', filaDetalleTemplate());
+
+                const nuevaFila = tbody.lastElementChild;
+                llenarCategorias(nuevaFila.querySelector('.categoria-select'));
+                reindex();
+            });
+
+            // Cuando cambia categoría -> traer artículos
+            document.addEventListener('change', async function (e) {
+                if (e.target.matches('.categoria-select')) {
+                    const categoriaId = e.target.value;
+                    const tr = e.target.closest('tr');
+                    const articuloSelect = tr.querySelector('.articulo-select');
+
+                    articuloSelect.innerHTML = '<option>Cargando...</option>';
+
+                    const res = await fetch(`/Articulos/ObtenerPorCategoria?categoriaId=${categoriaId}`);
+                    const data = await res.json();
+
+                    let opts = '<option value="">-- Artículo --</option>';
+                    data.forEach(a => {
+                        opts += `<option value="${a.id}" data-precio="${a.precio}">${a.nombre}</option>`;
+                    });
+
+                    articuloSelect.innerHTML = opts;
+                }
+            });
+
+            // Autocompletar precio
+            document.addEventListener('change', function (e) {
+                if (e.target.matches('.articulo-select')) {
+                    const opt = e.target.selectedOptions[0];
+                    const precio = opt ? (opt.getAttribute('data-precio') || "0") : "0";
+                    const tr = e.target.closest('tr');
+                    tr.querySelector('.precio').value = precio;
+                    recalcularTotal();
+                }
+            });
+
+            // Recalcular total
+            document.addEventListener('input', function (e) {
+                if (e.target.matches('.cantidad') || e.target.matches('.precio')) {
+                    recalcularTotal();
+                }
+            });
+
+            // Eliminar fila
+            document.addEventListener('click', function (e) {
+                if (e.target.matches('.btn-del')) {
+                    e.preventDefault();
+                    e.target.closest('tr').remove();
+                    reindex();
+                    recalcularTotal();
+                }
+            });
+
+        });
+    </script>
+}
